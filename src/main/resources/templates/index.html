@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org" lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Routine — Minhas Tarefas</title>
+
+    <!-- Bootstrap 5.3 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root{
+            --blue:#0071e3; --blue-hover:#0077ed; --blue-soft:#e8f0fe;
+            --gray-bg:#f5f5f7; --gray-border:#d2d2d7; --gray-border-soft:#e8e8ed;
+            --text:#1d1d1f; --text-secondary:#6e6e73; --text-tertiary:#86868b;
+            --card:#ffffff; --input-bg:#ffffff;
+            --red:#d70015; --green:#248a3d;
+            --radius:18px; --radius-input:12px;
+            --shadow:0 4px 24px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.05);
+        }
+        @media (prefers-color-scheme: dark){
+            :root{
+                --blue-soft:#1a3a5c; --gray-bg:#000000; --gray-border:#424245;
+                --gray-border-soft:#2c2c2e; --text:#f5f5f7; --text-secondary:#a1a1a6;
+                --text-tertiary:#86868b; --card:#1d1d1f; --input-bg:#2c2c2e;
+                --red:#ff6961; --green:#30d158;
+                --shadow:0 4px 24px rgba(0,0,0,.5);
+            }
+        }
+        *{box-sizing:border-box}
+        body{
+            font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+            background:var(--gray-bg); color:var(--text);
+            -webkit-font-smoothing:antialiased; min-height:100vh; margin:0;
+        }
+        /* Header estilo Apple (vidro fosco) */
+        .app-header{
+            position:sticky; top:0; z-index:100;
+            background:color-mix(in srgb, var(--card) 72%, transparent);
+            -webkit-backdrop-filter:saturate(180%) blur(20px);
+            backdrop-filter:saturate(180%) blur(20px);
+            border-bottom:1px solid var(--gray-border-soft);
+        }
+        .header-inner{max-width:860px;margin:0 auto;padding:.85rem 1.25rem;display:flex;align-items:center;gap:.6rem}
+        .logo-icon{
+            width:34px;height:34px;border-radius:10px;flex:0 0 auto;
+            background:linear-gradient(135deg,var(--blue),#0051a8);
+            display:flex;align-items:center;justify-content:center;
+            color:#fff;font-size:1.15rem;
+        }
+        .logo-text{font-size:1.2rem;font-weight:700;letter-spacing:-.02em;color:var(--text);text-decoration:none}
+        .header-date{margin-left:auto;font-size:.85rem;color:var(--text-secondary);font-weight:500;text-transform:capitalize}
+
+        .page{max-width:860px;margin:0 auto;padding:2rem 1.25rem 4rem}
+        .page-title{font-size:clamp(1.8rem,5vw,2.6rem);font-weight:800;letter-spacing:-.03em;margin:0 0 .4rem}
+        .page-subtitle{color:var(--text-secondary);font-size:1.02rem;margin:0 0 1.75rem}
+
+        .card{
+            background:var(--card);border:1px solid var(--gray-border-soft);
+            border-radius:var(--radius);box-shadow:var(--shadow);color:var(--text);
+        }
+        .card + .card{margin-top:1.25rem}
+        .card-body{padding:1.5rem}
+        @media (max-width:575.98px){ .card-body{padding:1.25rem} }
+
+        .section-title{font-size:1.05rem;font-weight:600;letter-spacing:-.01em;margin:0;color:var(--text)}
+
+        .form-label{font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:.45rem}
+        .form-control-apple{
+            width:100%;padding:.8rem 1rem;font-size:1rem;font-family:inherit;
+            color:var(--text);background:var(--input-bg);
+            border:1.5px solid var(--gray-border);border-radius:var(--radius-input);
+            transition:border-color .15s ease, box-shadow .15s ease;
+        }
+        .form-control-apple::placeholder{color:var(--text-tertiary)}
+        .form-control-apple:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+        input[type="datetime-local"].form-control-apple{color-scheme:light dark}
+        .period-fields{display:grid;grid-template-columns:1fr auto 1fr;gap:.6rem;align-items:end}
+        .period-arrow{padding-bottom:.85rem;color:var(--text-tertiary);font-size:1rem}
+        .period-field .form-label{margin-bottom:.35rem}
+        @media (max-width:575.98px){
+            .period-fields{grid-template-columns:1fr}
+            .period-arrow{display:none}
+        }
+        .form-control-apple.is-invalid{border-color:var(--red)}
+        .form-control-apple.is-invalid:focus{box-shadow:0 0 0 4px rgba(215,0,21,.12)}
+        .field-error{display:none;font-size:.8rem;color:var(--red);margin-top:.4rem;font-weight:500}
+        .field-error.show{display:block}
+        .char-count{font-size:.75rem;color:var(--text-tertiary);text-align:right;margin-top:.35rem}
+
+        .btn-apple{
+            font-family:inherit;font-weight:600;font-size:.95rem;
+            padding:.75rem 1.5rem;border-radius:999px;border:none;cursor:pointer;
+            display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+            transition:background .15s ease,transform .15s ease;min-height:44px;
+        }
+        .btn-apple-primary{background:var(--blue);color:#fff}
+        .btn-apple-primary:hover{background:var(--blue-hover);color:#fff}
+        .btn-apple-secondary{background:var(--gray-border-soft);color:var(--text);border:1px solid var(--gray-border)}
+        .btn-apple-secondary:hover{background:var(--gray-border);color:var(--text)}
+        .btn-apple:active{transform:scale(.98)}
+        .btn-apple:disabled{opacity:.55;cursor:not-allowed;transform:none}
+        @media (max-width:575.98px){ .btn-submit{width:100%} }
+
+        .spinner{
+            width:18px;height:18px;border-radius:50%;flex:0 0 auto;
+            border:2px solid rgba(255,255,255,.4);border-top-color:#fff;
+            animation:spin .7s linear infinite;
+        }
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        .tasks-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
+        .tasks-count{font-size:.85rem;color:var(--text-tertiary);font-weight:500}
+
+        .task-item{
+            display:flex;gap:.9rem;padding:1rem;border:1px solid var(--gray-border-soft);
+            border-radius:14px;background:var(--card);animation:slideIn .25s ease;
+            transition:opacity .2s ease,border-color .2s ease,background-color .2s ease;
+        }
+        .task-item + .task-item{margin-top:.65rem}
+        @keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+        .task-orb{
+            width:38px;height:38px;border-radius:50%;flex:0 0 auto;
+            background:var(--blue-soft);color:var(--blue);
+            display:flex;align-items:center;justify-content:center;font-size:1rem;
+            transition:background-color .2s ease,color .2s ease;
+        }
+        .task-title{font-size:.98rem;font-weight:600;margin:0;word-break:break-word;color:var(--text);transition:color .2s ease}
+        .task-desc{font-size:.88rem;color:var(--text-secondary);margin:.2rem 0 0;word-break:break-word;white-space:pre-wrap}
+        .task-date{font-size:.75rem;color:var(--text-tertiary);margin-top:.45rem}
+        .task-meta{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.45rem}
+        .task-meta .task-date{margin-top:0}
+        .status-badge{
+            font-size:.68rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;
+            padding:.18rem .5rem;border-radius:999px;line-height:1.2;white-space:nowrap;
+        }
+        .task-period{
+            display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;font-weight:500;
+            color:var(--text-secondary);background:var(--gray-border-soft);
+            padding:.18rem .55rem;border-radius:999px;line-height:1.3;white-space:nowrap;
+        }
+        .task-period.today{background:var(--blue-soft);color:var(--blue)}
+        .task-period.overdue{background:#fdecec;color:var(--red)}
+        @media (prefers-color-scheme: dark){ .task-period.overdue{background:#3d1518;color:#ff9a93} }
+        .task-item.completed .task-period{opacity:.65}
+        .status-badge.pending{background:var(--blue-soft);color:var(--blue)}
+        .status-badge.done{background:#e6f4ea;color:var(--green)}
+        @media (prefers-color-scheme: dark){ .status-badge.done{background:#14351d;color:#30d158} }
+
+        /* Botão circular de concluir (toque-friendly) */
+        .task-toggle{
+            width:38px;height:38px;border-radius:50%;flex:0 0 auto;padding:0;
+            background:transparent;color:var(--text-tertiary);cursor:pointer;
+            border:2px solid var(--gray-border);
+            display:flex;align-items:center;justify-content:center;font-size:1rem;
+            transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .15s ease,opacity .18s ease;
+            -webkit-tap-highlight-color:transparent;
+        }
+        .task-toggle:hover{border-color:var(--green);color:var(--green)}
+        .task-toggle:active{transform:scale(.94)}
+        .task-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+        .task-toggle:disabled{opacity:.55;cursor:wait;transform:none}
+        .task-toggle .bi-check-lg{display:none}
+        .task-item.completed .task-toggle{background:var(--green);border-color:var(--green);color:#fff}
+        .task-item.completed .task-toggle .bi-check-lg{display:block}
+        .task-item.completed .task-toggle .bi-circle{display:none}
+        .task-item.completed .task-title{text-decoration:line-through;color:var(--text-tertiary)}
+        .task-item.completed .task-desc{color:var(--text-tertiary)}
+        .task-item.completed .task-orb{background:#e6f4ea;color:var(--green)}
+        @media (prefers-color-scheme: dark){ .task-item.completed .task-orb{background:#14351d;color:#30d158} }
+        .task-item.is-toggling{opacity:.65}
+        .task-body{flex:1;min-width:0}
+        .task-actions{flex:0 0 auto;margin-left:auto;align-self:flex-start}
+        .task-edit-btn{
+            width:38px;height:38px;border-radius:50%;padding:0;cursor:pointer;
+            border:1px solid transparent;background:transparent;color:var(--text-tertiary);
+            display:flex;align-items:center;justify-content:center;font-size:.95rem;
+            transition:background-color .18s ease,color .18s ease,transform .15s ease,opacity .18s ease;
+            -webkit-tap-highlight-color:transparent;
+        }
+        .task-edit-btn:hover{background:var(--blue-soft);color:var(--blue)}
+        .task-edit-btn:active{transform:scale(.94)}
+        .task-edit-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+        .task-item.completed .task-edit-btn{opacity:.75}
+        .task-item.completed .task-edit-btn:hover{opacity:1}
+
+        /* Modal de edição */
+        .modal-content.apple-modal{
+            background:var(--card);color:var(--text);border:1px solid var(--gray-border-soft);
+            border-radius:24px;box-shadow:0 24px 64px rgba(0,0,0,.22);overflow:hidden;
+        }
+        .modal-header.apple-modal-header{border-bottom:1px solid var(--gray-border-soft);padding:1.25rem 1.5rem}
+        .modal-title.apple-modal-title{font-size:1.15rem;font-weight:700;letter-spacing:-.01em;color:var(--text)}
+        .modal-body.apple-modal-body{padding:1.5rem}
+        .modal-footer.apple-modal-footer{border-top:1px solid var(--gray-border-soft);padding:1rem 1.5rem;gap:.75rem}
+        .modal-close-btn{
+            width:36px;height:36px;border-radius:50%;flex:0 0 auto;padding:0;cursor:pointer;
+            border:none;background:var(--gray-border-soft);color:var(--text-secondary);
+            display:flex;align-items:center;justify-content:center;font-size:.95rem;
+            transition:background-color .18s ease,color .18s ease;
+        }
+        .modal-close-btn:hover{background:var(--gray-border);color:var(--text)}
+        .modal-close-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+        .modal-close-btn:disabled{opacity:.5;cursor:not-allowed}
+        .edit-hint{font-size:.8rem;color:var(--text-tertiary);margin:0}
+        .notify-panel{
+            display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;
+            padding:1rem 1.1rem;margin-bottom:1.25rem;
+        }
+        .notify-panel .notify-text{flex:1;min-width:220px}
+        .notify-panel .notify-title{font-size:.92rem;font-weight:600;margin:0 0 .15rem;color:var(--text)}
+        .notify-panel .notify-desc{font-size:.82rem;color:var(--text-secondary);margin:0}
+        .notify-status{font-size:.8rem;font-weight:600;color:var(--green);display:inline-flex;align-items:center;gap:.35rem}
+        .notify-status.denied{color:var(--red)}
+        .btn-apple-sm{min-height:38px;padding:.5rem 1.1rem;font-size:.85rem}
+        @media (max-width:575.98px){
+            .modal-dialog{margin:.75rem}
+            .modal-header.apple-modal-header{padding:1.1rem 1.25rem}
+            .modal-body.apple-modal-body{padding:1.25rem}
+            .modal-footer.apple-modal-footer{padding:1rem 1.25rem}
+            .modal-footer.apple-modal-footer .btn-apple{flex:1 1 0;white-space:nowrap}
+        }
+
+        .empty-state{text-align:center;padding:2.5rem 1rem;color:var(--text-tertiary)}
+        .empty-state i{font-size:2.5rem;display:block;margin-bottom:.75rem;opacity:.6}
+        .empty-state p{margin:0;font-size:.95rem}
+
+        .loading-box{display:flex;justify-content:center;padding:2rem 0}
+        .loading-box .spinner{border-color:var(--gray-border);border-top-color:var(--blue);width:26px;height:26px;border-width:3px}
+
+        /* Toasts */
+        .toast-stack{position:fixed;left:50%;transform:translateX(-50%);bottom:1.25rem;z-index:200;width:min(92vw,420px);display:flex;flex-direction:column;gap:.6rem}
+        .toast{
+            display:flex;align-items:center;gap:.6rem;padding:.85rem 1.1rem;
+            background:var(--card);color:var(--text);border:1px solid var(--gray-border-soft);
+            border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16);
+            font-size:.9rem;font-weight:500;animation:toastIn .25s ease;
+        }
+        @keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        .toast.success i{color:var(--green)} .toast.error i{color:var(--red)}
+        .toast button{margin-left:auto;background:none;border:none;color:var(--text-tertiary);font-size:1.05rem;line-height:1;padding:0}
+
+        .form-control-apple:focus-visible,.btn-apple:focus-visible,.task-toggle:focus-visible,.task-edit-btn:focus-visible,.modal-close-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+        @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+    </style>
+</head>
+<body>
+
+<header class="app-header">
+    <div class="header-inner">
+        <div class="logo-icon" aria-hidden="true"><i class="bi bi-check2"></i></div>
+        <a class="logo-text" href="/">Routine</a>
+        <span class="header-date" id="headerDate"></span>
+    </div>
+</header>
+
+<main class="page">
+    <h1 class="page-title">Minhas tarefas</h1>
+    <p class="page-subtitle">Organize seu dia criando uma tarefa de cada vez.</p>
+
+    <!-- Notificações do Windows -->
+    <section class="card notify-panel" id="notifyPanel" aria-labelledby="notifyTitle">
+        <div class="notify-text">
+            <h2 class="notify-title" id="notifyTitle"><i class="bi bi-bell" aria-hidden="true"></i> Notificações do Windows</h2>
+            <p class="notify-desc" id="notifyDesc">Receba um aviso no Windows quando chegar a data e a hora de uma tarefa pendente.</p>
+        </div>
+        <span class="notify-status" id="notifyStatus" aria-live="polite"></span>
+        <button type="button" id="notifyBtn" class="btn-apple btn-apple-primary btn-apple-sm">
+            <i class="bi bi-bell-fill" aria-hidden="true"></i><span>Ativar notificações</span>
+        </button>
+        <button type="button" id="notifyTestBtn" class="btn-apple btn-apple-secondary btn-apple-sm" hidden>
+            <i class="bi bi-send" aria-hidden="true"></i><span>Testar aviso</span>
+        </button>
+    </section>
+
+    <!-- Criar tarefa -->
+    <section class="card" aria-labelledby="newTaskTitle">
+        <div class="card-body">
+            <h2 class="section-title mb-3" id="newTaskTitle">Nova tarefa</h2>
+
+            <form id="taskForm" novalidate>
+                <div class="mb-3">
+                    <label for="title" class="form-label">Título</label>
+                    <input type="text" id="title" name="title" class="form-control-apple"
+                           placeholder="O que precisa ser feito?" maxlength="200"
+                           autocomplete="off" required aria-describedby="titleError titleCount">
+                    <div class="field-error" id="titleError" role="alert"></div>
+                    <div class="char-count" id="titleCount">0/200</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Descrição <span style="color:var(--text-tertiary);font-weight:500">(opcional)</span></label>
+                    <textarea id="description" name="description" class="form-control-apple" rows="3"
+                              placeholder="Adicione detalhes…" maxlength="1000"
+                              aria-describedby="descError descCount"></textarea>
+                    <div class="field-error" id="descError" role="alert"></div>
+                    <div class="char-count" id="descCount">0/1000</div>
+                </div>
+
+                <div class="mb-4">
+                    <span class="form-label d-block">Prazo <span style="color:var(--text-tertiary);font-weight:500">(opcional)</span></span>
+                    <div class="period-fields">
+                        <div class="period-field">
+                            <label for="startAt" class="form-label">De</label>
+                            <input type="datetime-local" id="startAt" name="startAt" class="form-control-apple"
+                                   aria-describedby="periodError periodHint">
+                        </div>
+                        <div class="period-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></div>
+                        <div class="period-field">
+                            <label for="endAt" class="form-label">Até</label>
+                            <input type="datetime-local" id="endAt" name="endAt" class="form-control-apple"
+                                   aria-describedby="periodError periodHint">
+                        </div>
+                    </div>
+                    <div class="field-error" id="periodError" role="alert"></div>
+                    <p class="edit-hint" id="periodHint">O Routine avisa no Windows no horário de início e no de término do prazo, enquanto esta página estiver aberta.</p>
+                </div>
+
+                <div class="d-flex justify-content-end">
+                    <button type="submit" id="submitBtn" class="btn-apple btn-apple-primary btn-submit">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Criar tarefa</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Lista -->
+    <section class="card" aria-labelledby="listTitle">
+        <div class="card-body">
+            <div class="tasks-head">
+                <h2 class="section-title" id="listTitle">Tarefas criadas</h2>
+                <span class="tasks-count" id="tasksCount"></span>
+            </div>
+            <div id="tasksContainer" role="list" aria-label="Lista de tarefas">
+                <div class="loading-box"><div class="spinner" aria-label="Carregando"></div></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<!-- Modal: editar tarefa -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content apple-modal">
+            <div class="modal-header apple-modal-header">
+                <h2 class="modal-title apple-modal-title" id="editModalLabel">Editar tarefa</h2>
+                <button type="button" class="modal-close-btn" id="editCloseBtn" data-bs-dismiss="modal" aria-label="Fechar">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="editForm" novalidate>
+                <div class="modal-body apple-modal-body">
+                    <input type="hidden" id="editTaskId">
+                    <div class="mb-3">
+                        <label for="editTitle" class="form-label">Título</label>
+                        <input type="text" id="editTitle" class="form-control-apple"
+                               placeholder="O que precisa ser feito?" maxlength="200"
+                               autocomplete="off" required aria-describedby="editTitleError editTitleCount">
+                        <div class="field-error" id="editTitleError" role="alert"></div>
+                        <div class="char-count" id="editTitleCount">0/200</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editDescription" class="form-label">Descrição <span style="color:var(--text-tertiary);font-weight:500">(opcional)</span></label>
+                        <textarea id="editDescription" class="form-control-apple" rows="3"
+                                  placeholder="Adicione detalhes…" maxlength="1000"
+                                  aria-describedby="editDescError editDescCount"></textarea>
+                        <div class="field-error" id="editDescError" role="alert"></div>
+                        <div class="char-count" id="editDescCount">0/1000</div>
+                    </div>
+                    <div>
+                        <span class="form-label d-block">Prazo <span style="color:var(--text-tertiary);font-weight:500">(opcional)</span></span>
+                        <div class="period-fields">
+                            <div class="period-field">
+                                <label for="editStartAt" class="form-label">De</label>
+                                <input type="datetime-local" id="editStartAt" class="form-control-apple"
+                                       aria-describedby="editPeriodError editPeriodHint">
+                            </div>
+                            <div class="period-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></div>
+                            <div class="period-field">
+                                <label for="editEndAt" class="form-label">Até</label>
+                                <input type="datetime-local" id="editEndAt" class="form-control-apple"
+                                       aria-describedby="editPeriodError editPeriodHint">
+                            </div>
+                        </div>
+                        <div class="field-error" id="editPeriodError" role="alert"></div>
+                        <p class="edit-hint" id="editPeriodHint">Deixe os dois vazios para remover o prazo desta tarefa.</p>
+                    </div>
+                    <p class="edit-hint mt-3">Concluir ou reabrir continua no botão circular da lista.</p>
+                </div>
+                <div class="modal-footer apple-modal-footer">
+                    <button type="button" class="btn-apple btn-apple-secondary" id="editCancelBtn" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-apple btn-apple-primary" id="editSaveBtn">
+                        <i class="bi bi-check-lg" aria-hidden="true"></i><span>Salvar alterações</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function () {
+    'use strict';
+    var API = '/tasks';
+    var form = document.getElementById('taskForm');
+    var titleInput = document.getElementById('title');
+    var descInput = document.getElementById('description');
+    var startAtInput = document.getElementById('startAt');
+    var endAtInput = document.getElementById('endAt');
+    var submitBtn = document.getElementById('submitBtn');
+    var container = document.getElementById('tasksContainer');
+    var countEl = document.getElementById('tasksCount');
+    var originalBtnHtml = submitBtn.innerHTML;
+
+    // Edição (modal Bootstrap)
+    var editModalEl = document.getElementById('editModal');
+    var editForm = document.getElementById('editForm');
+    var editIdInput = document.getElementById('editTaskId');
+    var editTitleInput = document.getElementById('editTitle');
+    var editDescInput = document.getElementById('editDescription');
+    var editStartAtInput = document.getElementById('editStartAt');
+    var editEndAtInput = document.getElementById('editEndAt');
+    var editSaveBtn = document.getElementById('editSaveBtn');
+    var editCancelBtn = document.getElementById('editCancelBtn');
+    var editCloseBtn = document.getElementById('editCloseBtn');
+    var editModal = window.bootstrap && editModalEl ? new bootstrap.Modal(editModalEl) : null;
+    var editOriginalBtnHtml = editSaveBtn.innerHTML;
+    var editingTaskId = null;
+    var lastEditButton = null;
+    var isSavingEdit = false;
+
+    function setEditSaving(saving) {
+        isSavingEdit = saving;
+        editSaveBtn.disabled = saving;
+        editCancelBtn.disabled = saving;
+        editCloseBtn.disabled = saving;
+        editTitleInput.readOnly = saving;
+        editDescInput.readOnly = saving;
+        editStartAtInput.readOnly = saving;
+        editEndAtInput.readOnly = saving;
+        editSaveBtn.innerHTML = saving
+            ? '<span class="spinner" aria-hidden="true"></span><span>Salvando…</span>'
+            : editOriginalBtnHtml;
+    }
+
+    // Data no cabeçalho (ex.: "quinta-feira, 10 de dezembro")
+    document.getElementById('headerDate').textContent =
+        new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    function showToast(message, type) {
+        var stack = document.getElementById('toastStack');
+        var toast = document.createElement('div');
+        toast.className = 'toast ' + (type || 'success');
+        toast.setAttribute('role', 'alert');
+        var icon = type === 'error' ? 'bi-x-circle-fill' : 'bi-check-circle-fill';
+        toast.innerHTML = '<i class="bi ' + icon + '" aria-hidden="true"></i><span></span><button type="button" aria-label="Fechar">&times;</button>';
+        toast.querySelector('span').textContent = message;
+        toast.querySelector('button').addEventListener('click', function () { toast.remove(); });
+        stack.appendChild(toast);
+        setTimeout(function () { if (toast.parentNode) toast.remove(); }, 4000);
+    }
+
+    function formatDate(iso) {
+        if (!iso) return '';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) +
+               ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function isSameLocalDay(a, b) {
+        return a.getFullYear() === b.getFullYear() &&
+            a.getMonth() === b.getMonth() &&
+            a.getDate() === b.getDate();
+    }
+
+    // ---------- Prazo (data e hora inicial -> data e hora final) ----------
+    function parseApiDateTime(iso) {
+        if (!iso) return null;
+        var match = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+        if (!match) return null;
+        var d = new Date(
+            parseInt(match[1], 10),
+            parseInt(match[2], 10) - 1,
+            parseInt(match[3], 10),
+            match[4] ? parseInt(match[4], 10) : 0,
+            match[5] ? parseInt(match[5], 10) : 0,
+            match[6] ? parseInt(match[6], 10) : 0
+        );
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function parseLocalInput(value) {
+        if (!value) return null;
+        var match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+        if (!match) return null;
+        var d = new Date(
+            parseInt(match[1], 10),
+            parseInt(match[2], 10) - 1,
+            parseInt(match[3], 10),
+            parseInt(match[4], 10),
+            parseInt(match[5], 10),
+            match[6] ? parseInt(match[6], 10) : 0
+        );
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatTimeOfDay(d) {
+        return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatPeriodDateTime(d) {
+        if (!d) return '';
+        var today = new Date();
+        var tomorrow = new Date(today);
+        tomorrow.setDate(today.getDate() + 1);
+        var time = formatTimeOfDay(d);
+        if (isSameLocalDay(d, today)) return 'Hoje às ' + time;
+        if (isSameLocalDay(d, tomorrow)) return 'Amanhã às ' + time;
+        return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) + ' às ' + time;
+    }
+
+    function formatPeriod(task) {
+        var start = parseApiDateTime(task && task.startAt);
+        var end = parseApiDateTime(task && task.endAt);
+        if (!start && !end) return '';
+        if (start && end && start.getTime() === end.getTime()) return formatPeriodDateTime(start);
+        if (start && end && isSameLocalDay(start, end)) {
+            return formatPeriodDateTime(start) + ' → ' + formatTimeOfDay(end);
+        }
+        if (start && end) return formatPeriodDateTime(start) + ' → ' + formatPeriodDateTime(end);
+        if (end) return 'Até ' + formatPeriodDateTime(end);
+        return 'A partir de ' + formatPeriodDateTime(start);
+    }
+
+    function periodState(task) {
+        if (!task || task.completed) return '';
+        var now = Date.now();
+        var end = parseApiDateTime(task.endAt);
+        var start = parseApiDateTime(task.startAt);
+        if (end && end.getTime() < now) return 'overdue';
+        if (start && start.getTime() <= now && (!end || end.getTime() >= now)) return 'today';
+        if (!start && end && isSameLocalDay(end, new Date())) return 'today';
+        if (start && !end && isSameLocalDay(start, new Date()) && start.getTime() <= now) return 'today';
+        return '';
+    }
+
+    function periodElement(task) {
+        var state = periodState(task);
+        var el = document.createElement('span');
+        el.className = 'task-period' + (state ? ' ' + state : '');
+        el.innerHTML = '<i class="bi bi-calendar-range" aria-hidden="true"></i>';
+        var text = document.createElement('span');
+        var prefix = task.completed ? '' :
+            (state === 'overdue' ? 'Atrasada · ' : (state === 'today' ? 'No prazo · ' : ''));
+        text.textContent = prefix + formatPeriod(task);
+        el.appendChild(text);
+        el.title = state === 'overdue' ? 'O prazo desta tarefa já terminou' :
+            (state === 'today' ? 'Hoje está dentro do prazo desta tarefa' : 'Prazo da tarefa');
+        return el;
+    }
+
+    function periodErrorMessage(startValue, endValue) {
+        if (!startValue && !endValue) return '';
+        var start = startValue ? parseLocalInput(startValue) : null;
+        var end = endValue ? parseLocalInput(endValue) : null;
+        if ((startValue && !start) || (endValue && !end)) {
+            return 'Informe datas e horas válidas ou deixe os dois campos vazios.';
+        }
+        if (start && end && end.getTime() < start.getTime()) {
+            return 'A data e hora finais não podem ser anteriores ao início.';
+        }
+        return '';
+    }
+
+    function toApiDateTime(value) {
+        if (!value) return null;
+        return value.length === 16 ? value + ':00' : value;
+    }
+
+    function hasPeriod(task) {
+        return !!(task && (task.startAt || task.endAt));
+    }
+
+    var tasksData = [];
+
+    function updateTasksCount(tasks) {
+        var done = 0;
+        tasks.forEach(function (task) { if (task.completed) done++; });
+        var pending = tasks.length - done;
+
+        if (!tasks.length) {
+            countEl.textContent = '';
+        } else if (done === 0) {
+            countEl.textContent = pending === 1 ? '1 tarefa pendente' : pending + ' tarefas pendentes';
+        } else if (pending === 0) {
+            countEl.textContent = done === 1 ? '1 tarefa concluída' : done + ' tarefas concluídas';
+        } else {
+            countEl.textContent = pending + (pending === 1 ? ' pendente' : ' pendentes') + ' · ' +
+                done + (done === 1 ? ' concluída' : ' concluídas');
+        }
+    }
+
+    function applyCompletedState(item, task) {
+        var completed = !!task.completed;
+        var button = item.querySelector('.task-toggle');
+        var badge = item.querySelector('.status-badge');
+        var title = task.title || 'esta tarefa';
+
+        item.classList.toggle('completed', completed);
+        if (button) {
+            button.setAttribute('aria-pressed', completed ? 'true' : 'false');
+            button.setAttribute('aria-label', completed
+                ? 'Marcar como pendente: ' + title
+                : 'Concluir tarefa: ' + title);
+            button.title = completed ? 'Marcar como pendente' : 'Concluir tarefa';
+        }
+        if (badge) {
+            badge.className = 'status-badge ' + (completed ? 'done' : 'pending');
+            badge.textContent = completed ? 'Concluída' : 'Pendente';
+        }
+    }
+
+    function renderTasks(tasks) {
+        tasksData = tasks.slice();
+        container.innerHTML = '';
+        updateTasksCount(tasks);
+        checkDueNotifications();
+
+        if (!tasks.length) {
+            container.innerHTML =
+                '<div class="empty-state"><i class="bi bi-check2-circle" aria-hidden="true"></i>' +
+                '<p>Nenhuma tarefa por aqui ainda.<br>Crie a primeira no formulário acima.</p></div>';
+            return;
+        }
+        tasks.forEach(function (task) {
+            var completed = !!task.completed;
+            var item = document.createElement('div');
+            item.className = 'task-item' + (completed ? ' completed' : '');
+            item.setAttribute('role', 'listitem');
+            item.dataset.id = task.id;
+
+            var toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'task-toggle';
+            toggle.dataset.id = task.id;
+            toggle.setAttribute('aria-pressed', completed ? 'true' : 'false');
+            toggle.setAttribute('aria-label', (completed ? 'Marcar como pendente: ' : 'Concluir tarefa: ') + (task.title || ''));
+            toggle.title = completed ? 'Marcar como pendente' : 'Concluir tarefa';
+            toggle.innerHTML =
+                '<i class="bi bi-circle" aria-hidden="true"></i>' +
+                '<i class="bi bi-check-lg" aria-hidden="true"></i>';
+
+            var body = document.createElement('div');
+            body.className = 'task-body';
+            var h = document.createElement('h3'); h.className = 'task-title'; h.textContent = task.title || '';
+            body.appendChild(h);
+
+            if (task.description) {
+                var p = document.createElement('p'); p.className = 'task-desc'; p.textContent = task.description;
+                body.appendChild(p);
+            }
+
+            var meta = document.createElement('div');
+            meta.className = 'task-meta';
+
+            var badge = document.createElement('span');
+            badge.className = 'status-badge ' + (completed ? 'done' : 'pending');
+            badge.textContent = completed ? 'Concluída' : 'Pendente';
+            meta.appendChild(badge);
+
+            if (hasPeriod(task)) {
+                meta.appendChild(periodElement(task));
+            }
+
+            var date = formatDate(task.createdAt);
+            if (date) {
+                var m = document.createElement('span'); m.className = 'task-date'; m.textContent = 'Criada em ' + date;
+                meta.appendChild(m);
+            }
+            body.appendChild(meta);
+
+            var actions = document.createElement('div');
+            actions.className = 'task-actions';
+            var editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'task-edit-btn';
+            editBtn.dataset.id = task.id;
+            editBtn.setAttribute('aria-label', 'Editar tarefa: ' + (task.title || ''));
+            editBtn.title = 'Editar tarefa';
+            editBtn.innerHTML = '<i class="bi bi-pencil" aria-hidden="true"></i>';
+            actions.appendChild(editBtn);
+
+            item.appendChild(toggle); item.appendChild(body); item.appendChild(actions);
+            container.appendChild(item);
+        });
+    }
+
+    function toggleTask(button, item) {
+        var id = parseInt(button.dataset.id, 10);
+        if (isNaN(id) || button.disabled) return;
+
+        button.disabled = true;
+        item.classList.add('is-toggling');
+
+        fetch(API + '/' + encodeURIComponent(id) + '/toggle', {
+            method: 'PATCH',
+            headers: { 'Accept': 'application/json' }
+        })
+        .then(function (response) {
+            if (!response.ok) throw new Error('toggle');
+            return response.json();
+        })
+        .then(function (task) {
+            for (var i = 0; i < tasksData.length; i++) {
+                if (tasksData[i].id === task.id) { tasksData[i] = task; break; }
+            }
+            applyCompletedState(item, task);
+            updateTasksCount(tasksData);
+            showToast(task.completed ? 'Tarefa concluída. Bom trabalho!' : 'Tarefa reaberta.', 'success');
+        })
+        .catch(function () {
+            showToast('Não foi possível atualizar a tarefa. Tente novamente.', 'error');
+        })
+        .finally(function () {
+            button.disabled = false;
+            item.classList.remove('is-toggling');
+            if (document.contains(button)) button.focus();
+        });
+    }
+
+    container.addEventListener('click', function (event) {
+        if (!event.target.closest) return;
+
+        var editButton = event.target.closest('.task-edit-btn');
+        if (editButton) {
+            openEditModal(editButton);
+            return;
+        }
+
+        var button = event.target.closest('.task-toggle');
+        if (!button) return;
+        var item = button.closest('.task-item');
+        if (item) toggleTask(button, item);
+    });
+
+    function findTask(id) {
+        for (var i = 0; i < tasksData.length; i++) {
+            if (tasksData[i].id === id) return tasksData[i];
+        }
+        return null;
+    }
+
+    function updateEditCounts() {
+        document.getElementById('editTitleCount').textContent = editTitleInput.value.length + '/200';
+        document.getElementById('editDescCount').textContent = editDescInput.value.length + '/1000';
+    }
+
+    function clearEditErrors() {
+        setFieldError(editTitleInput, document.getElementById('editTitleError'), '');
+        setFieldError(editDescInput, document.getElementById('editDescError'), '');
+        setFieldError(editStartAtInput, document.getElementById('editPeriodError'), '');
+        setFieldError(editEndAtInput, document.getElementById('editPeriodError'), '');
+    }
+
+    function setPeriodError(startInput, endInput, errorEl, message) {
+        setFieldError(startInput, errorEl, message);
+        setFieldError(endInput, errorEl, message);
+    }
+
+    function openEditModal(editButton) {
+        if (!editModal) {
+            showToast('Não foi possível abrir a edição. Recarregue a página.', 'error');
+            return;
+        }
+        var id = parseInt(editButton.dataset.id, 10);
+        var task = findTask(id);
+        if (!task) {
+            showToast('Tarefa não encontrada na lista. Recarregue a página.', 'error');
+            return;
+        }
+
+        editingTaskId = task.id;
+        lastEditButton = editButton;
+        editIdInput.value = task.id;
+        editTitleInput.value = task.title || '';
+        editDescInput.value = task.description || '';
+        editStartAtInput.value = task.startAt ? String(task.startAt).slice(0, 16) : '';
+        editEndAtInput.value = task.endAt ? String(task.endAt).slice(0, 16) : '';
+        clearEditErrors();
+        updateEditCounts();
+        setEditSaving(false);
+        editModal.show();
+    }
+
+    function focusEditButton(button) {
+        if (button && document.contains(button)) button.focus();
+    }
+
+    if (editModalEl) {
+        editModalEl.addEventListener('shown.bs.modal', function () {
+            editTitleInput.focus();
+            // Seleciona o título para facilitar a substituição rápida.
+            try { editTitleInput.select(); } catch (e) {}
+        });
+        editModalEl.addEventListener('hidden.bs.modal', function () {
+            // Bootstrap já restaura o foco para o gatilho; reforçamos por segurança.
+            focusEditButton(lastEditButton);
+            editingTaskId = null;
+        });
+        editModalEl.addEventListener('hide.bs.modal', function (event) {
+            if (isSavingEdit) event.preventDefault();
+        });
+    }
+
+    editTitleInput.addEventListener('input', function () {
+        updateEditCounts();
+        setFieldError(editTitleInput, document.getElementById('editTitleError'), '');
+    });
+    editDescInput.addEventListener('input', function () {
+        updateEditCounts();
+        setFieldError(editDescInput, document.getElementById('editDescError'), '');
+    });
+    [editStartAtInput, editEndAtInput].forEach(function (input) {
+        input.addEventListener('input', function () {
+            setPeriodError(editStartAtInput, editEndAtInput, document.getElementById('editPeriodError'), '');
+        });
+    });
+
+    editForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (isSavingEdit || editingTaskId === null) return;
+
+        var title = editTitleInput.value.trim();
+        var description = editDescInput.value.trim();
+        var titleError = document.getElementById('editTitleError');
+        var descError = document.getElementById('editDescError');
+        var periodErrorEl = document.getElementById('editPeriodError');
+        clearEditErrors();
+
+        if (!title) {
+            setFieldError(editTitleInput, titleError, 'O título é obrigatório.');
+            editTitleInput.focus();
+            return;
+        }
+
+        var editPeriodMsg = periodErrorMessage(editStartAtInput.value, editEndAtInput.value);
+        if (editPeriodMsg) {
+            setPeriodError(editStartAtInput, editEndAtInput, periodErrorEl, editPeriodMsg);
+            editStartAtInput.focus();
+            return;
+        }
+
+        var currentTask = findTask(editingTaskId);
+        var payload = {
+            title: title,
+            description: description || null,
+            startAt: toApiDateTime(editStartAtInput.value),
+            endAt: toApiDateTime(editEndAtInput.value),
+            // Preserva o status atual; concluir/reabrir continua no botão da lista.
+            completed: currentTask ? !!currentTask.completed : undefined
+        };
+
+        setEditSaving(true);
+
+        fetch(API + '/' + encodeURIComponent(editingTaskId), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (data) {
+                if (!response.ok) {
+                    var err = new Error('update');
+                    err.status = response.status;
+                    err.body = data;
+                    throw err;
+                }
+                return data;
+            });
+        })
+        .then(function (task) {
+            for (var i = 0; i < tasksData.length; i++) {
+                if (tasksData[i].id === task.id) { tasksData[i] = task; break; }
+            }
+
+            var item = container.querySelector('.task-item[data-id="' + task.id + '"]');
+            if (item) {
+                var titleEl = item.querySelector('.task-title');
+                var descEl = item.querySelector('.task-desc');
+                var toggleBtn = item.querySelector('.task-toggle');
+                var editActionBtn = item.querySelector('.task-edit-btn');
+
+                if (titleEl) titleEl.textContent = task.title || '';
+                if (task.description) {
+                    if (!descEl) {
+                        descEl = document.createElement('p');
+                        descEl.className = 'task-desc';
+                        if (titleEl && titleEl.parentNode) {
+                            titleEl.parentNode.insertBefore(descEl, titleEl.nextSibling);
+                        }
+                    }
+                    descEl.textContent = task.description;
+                } else if (descEl) {
+                    descEl.remove();
+                }
+                applyCompletedState(item, task);
+                var meta = item.querySelector('.task-meta');
+                var oldPeriod = item.querySelector('.task-period');
+                if (oldPeriod) oldPeriod.remove();
+                if (hasPeriod(task) && meta) meta.insertBefore(periodElement(task), meta.firstChild);
+                if (toggleBtn) toggleBtn.title = task.completed ? 'Marcar como pendente' : 'Concluir tarefa';
+                if (editActionBtn) editActionBtn.setAttribute('aria-label', 'Editar tarefa: ' + (task.title || ''));
+                lastEditButton = editActionBtn || lastEditButton;
+            }
+
+            setEditSaving(false);
+            if (editModal) editModal.hide();
+            showToast('Tarefa atualizada com sucesso!', 'success');
+        })
+        .catch(function (err) {
+            setEditSaving(false);
+            var body = err.body || {};
+            if (body.title) setFieldError(editTitleInput, titleError, body.title);
+            if (body.description) setFieldError(editDescInput, descError, body.description);
+            if (body.periodValid) setPeriodError(editStartAtInput, editEndAtInput, periodErrorEl, body.periodValid);
+
+            if (body.title || body.description || body.periodValid) {
+                showToast('Verifique os campos destacados.', 'error');
+                (body.title ? editTitleInput : (body.description ? editDescInput : editStartAtInput)).focus();
+            } else if (err.status === 404) {
+                showToast('Esta tarefa não existe mais. A lista será atualizada.', 'error');
+                if (editModal) editModal.hide();
+                loadTasks();
+            } else {
+                showToast('Não foi possível salvar a alteração. Tente novamente.', 'error');
+            }
+        });
+    });
+
+    // ---------- Notificações do Windows (Notification API) ----------
+    // No Windows, Notification API do navegador abre aviso/banner e grava no Centro de Notificações.
+    // O navegador exige HTTPS/contexto seguro e permissão concedida por gesto do usuário (clique).
+    var notifyBtn = document.getElementById('notifyBtn');
+    var notifyTestBtn = document.getElementById('notifyTestBtn');
+    var notifyStatus = document.getElementById('notifyStatus');
+    var notifyDesc = document.getElementById('notifyDesc');
+    var notifiedKeys = {};
+    try {
+        var saved = window.localStorage.getItem('routine:notified');
+        if (saved) notifiedKeys = JSON.parse(saved) || {};
+    } catch (e) { notifiedKeys = {}; }
+
+    function saveNotifiedKeys() {
+        try { window.localStorage.setItem('routine:notified', JSON.stringify(notifiedKeys)); } catch (e) {}
+    }
+
+    function notificationsSupported() {
+        return 'Notification' in window && !!window.isSecureContext;
+    }
+
+    function updateNotifyPanel() {
+        if (!notifyBtn || !notifyStatus || !notifyDesc) return;
+
+        if (!notificationsSupported()) {
+            notifyBtn.hidden = true;
+            if (notifyTestBtn) notifyTestBtn.hidden = true;
+            notifyStatus.innerHTML = '<i class="bi bi-slash-circle" aria-hidden="true"></i> Indisponível aqui';
+            notifyStatus.classList.add('denied');
+            notifyDesc.textContent = 'Neste endereço o navegador não permite notificações. Abra em http://localhost:8080 (contexto seguro) pelo Chrome/Edge para receber os avisos do Windows.';
+            return;
+        }
+
+        var permission = Notification.permission;
+        notifyBtn.hidden = permission === 'granted';
+        if (notifyTestBtn) notifyTestBtn.hidden = permission !== 'granted';
+
+        if (permission === 'granted') {
+            notifyStatus.innerHTML = '<i class="bi bi-bell-fill" aria-hidden="true"></i> Ativadas';
+            notifyStatus.classList.remove('denied');
+            notifyDesc.textContent = 'Você receberá avisos no Windows no horário de início e no de término do prazo das tarefas pendentes, enquanto esta página estiver aberta.';
+        } else if (permission === 'denied') {
+            notifyStatus.innerHTML = '<i class="bi bi-bell-slash-fill" aria-hidden="true"></i> Bloqueadas';
+            notifyStatus.classList.add('denied');
+            notifyDesc.textContent = 'As notificações foram bloqueadas. Libere o Routine nas configurações de notificações do navegador/Windows e recarregue a página.';
+        } else {
+            notifyStatus.textContent = '';
+            notifyStatus.classList.remove('denied');
+            notifyDesc.textContent = 'Receba avisos no Windows no horário de início e no de término do prazo das suas tarefas.';
+        }
+    }
+
+    function showWindowsNotification(title, body, tag) {
+        if (!notificationsSupported() || Notification.permission !== 'granted') return false;
+        try {
+            var n = new Notification(title, {
+                body: body,
+                tag: tag || 'routine',
+                renotify: true,
+                icon: '/favicon.ico'
+            });
+            n.onclick = function () {
+                try { window.focus(); } catch (e) {}
+                n.close();
+            };
+            return true;
+        } catch (e) {
+            try {
+                var p = navigator.serviceWorker && navigator.serviceWorker.ready;
+                if (p) {
+                    p.then(function (reg) {
+                        reg.showNotification(title, { body: body, tag: tag || 'routine', renotify: true });
+                    });
+                    return true;
+                }
+            } catch (e2) {}
+            return false;
+        }
+    }
+
+    function periodEvents(task) {
+        var events = [];
+        var start = parseApiDateTime(task && task.startAt);
+        var end = parseApiDateTime(task && task.endAt);
+        if (start && end && start.getTime() === end.getTime()) {
+            events.push({ at: new Date(end), kind: 'end' });
+            return events;
+        }
+        if (start) events.push({ at: new Date(start), kind: 'start' });
+        if (end) events.push({ at: new Date(end), kind: 'end' });
+        return events;
+    }
+
+    function checkDueNotifications() {
+        if (!notificationsSupported() || Notification.permission !== 'granted') return;
+        var now = Date.now();
+        tasksData.forEach(function (task) {
+            if (!task || task.completed || !hasPeriod(task)) return;
+            var periodLabel = formatPeriod(task);
+            periodEvents(task).forEach(function (event) {
+                var at = event.at.getTime();
+                if (at > now) return;
+                var key = String(task.id) + ':' + (task.startAt || '') + ':' + (task.endAt || '') + ':' + event.kind;
+                if (notifiedKeys[key]) return;
+                notifiedKeys[key] = now;
+                saveNotifiedKeys();
+
+                var title, body;
+                if (event.kind === 'start') {
+                    title = 'Routine — prazo iniciado';
+                    body = (task.title || 'Tarefa') + ' · Prazo: ' + periodLabel;
+                } else {
+                    title = 'Routine — prazo termina agora';
+                    body = (task.title || 'Tarefa') + ' · Prazo: ' + periodLabel;
+                }
+                showWindowsNotification(title, body, 'routine-task-' + task.id + '-' + event.kind);
+                showToast('🔔 ' + (task.title || 'Tarefa'), 'success');
+            });
+        });
+    }
+
+    if (notifyBtn) {
+        notifyBtn.addEventListener('click', function () {
+            if (!notificationsSupported()) {
+                updateNotifyPanel();
+                showToast('Notificações indisponíveis neste endereço. Abra em http://localhost:8080.', 'error');
+                return;
+            }
+            notifyBtn.disabled = true;
+            var original = notifyBtn.innerHTML;
+            notifyBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Aguardando permissão…</span>';
+            var done = function () {
+                notifyBtn.disabled = false;
+                notifyBtn.innerHTML = original;
+                updateNotifyPanel();
+                if (Notification.permission === 'granted') {
+                    showWindowsNotification('Routine — notificações ativadas', 'Você será avisado no Windows no horário de início e no de término do prazo das tarefas.', 'routine-enabled');
+                    checkDueNotifications();
+                } else if (Notification.permission === 'denied') {
+                    showToast('Notificações bloqueadas pelo navegador.', 'error');
+                }
+            };
+            try {
+                var request = Notification.requestPermission();
+                if (request && request.then) request.then(done).catch(done);
+                else done();
+            } catch (e) {
+                done();
+            }
+        });
+    }
+
+    if (notifyTestBtn) {
+        notifyTestBtn.addEventListener('click', function () {
+            var sent = showWindowsNotification('Routine — teste', 'As notificações do Windows estão funcionando.', 'routine-test');
+            showToast(sent ? 'Aviso de teste enviado para o Windows.' : 'Não foi possível enviar o aviso de teste.', sent ? 'success' : 'error');
+        });
+    }
+
+    function loadTasks() {
+        return fetch(API, { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); })
+            .then(renderTasks)
+            .catch(function () {
+                container.innerHTML =
+                    '<div class="empty-state"><i class="bi bi-wifi-off" aria-hidden="true"></i>' +
+                    '<p>Não foi possível carregar as tarefas.<br>Recarregue a página e tente novamente.</p></div>';
+            });
+    }
+
+    function setFieldError(input, errorEl, message) {
+        input.classList.toggle('is-invalid', !!message);
+        errorEl.textContent = message || '';
+        errorEl.classList.toggle('show', !!message);
+        if (message) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    }
+
+    function updateCounts() {
+        document.getElementById('titleCount').textContent = titleInput.value.length + '/200';
+        document.getElementById('descCount').textContent = descInput.value.length + '/1000';
+    }
+    titleInput.addEventListener('input', function () { updateCounts(); setFieldError(titleInput, document.getElementById('titleError'), ''); });
+    descInput.addEventListener('input', function () { updateCounts(); setFieldError(descInput, document.getElementById('descError'), ''); });
+    [startAtInput, endAtInput].forEach(function (input) {
+        input.addEventListener('input', function () {
+            setPeriodError(startAtInput, endAtInput, document.getElementById('periodError'), '');
+        });
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var title = titleInput.value.trim();
+        var description = descInput.value.trim();
+
+        var titleError = document.getElementById('titleError');
+        var descError = document.getElementById('descError');
+        var periodErrorEl = document.getElementById('periodError');
+        setFieldError(titleInput, titleError, '');
+        setFieldError(descInput, descError, '');
+        setPeriodError(startAtInput, endAtInput, periodErrorEl, '');
+
+        if (!title) {
+            setFieldError(titleInput, titleError, 'O título é obrigatório.');
+            titleInput.focus();
+            return;
+        }
+
+        var periodMsg = periodErrorMessage(startAtInput.value, endAtInput.value);
+        if (periodMsg) {
+            setPeriodError(startAtInput, endAtInput, periodErrorEl, periodMsg);
+            startAtInput.focus();
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Criando…</span>';
+
+        fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ title: title, description: description || null, startAt: toApiDateTime(startAtInput.value), endAt: toApiDateTime(endAtInput.value) })
+        })
+        .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (data) {
+                if (!r.ok) {
+                    var err = new Error('create');
+                    err.body = data;
+                    throw err;
+                }
+                return data;
+            });
+        })
+        .then(function () {
+            form.reset(); updateCounts();
+            showToast('Tarefa criada com sucesso!', 'success');
+            titleInput.focus();
+            return loadTasks();
+        })
+        .catch(function (err) {
+            var body = err.body || {};
+            if (body.title) setFieldError(titleInput, titleError, body.title);
+            if (body.description) setFieldError(descInput, descError, body.description);
+            if (body.periodValid) setPeriodError(startAtInput, endAtInput, periodErrorEl, body.periodValid);
+            if (body.title || body.description || body.periodValid) {
+                showToast('Verifique os campos destacados.', 'error');
+            } else {
+                showToast('Não foi possível criar a tarefa. Tente novamente.', 'error');
+            }
+        })
+        .finally(function () {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+        });
+    });
+
+    updateCounts();
+    updateNotifyPanel();
+    loadTasks();
+    window.setInterval(checkDueNotifications, 15000);
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) checkDueNotifications();
+    });
+})();
+</script>
+</body>
+</html>

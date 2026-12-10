@@ -1,0 +1,20 @@
+# Toolchain portátil local (JDK/Maven/Git/gh baixados para esta máquina)
+.tools/
+
+# Build do Maven
+target/
+
+# Logs
+*.log
+
+# IDEs
+.idea/
+*.iml
+.settings/
+.classpath
+.project
+.vscode/
+
+# Sistema
+Thumbs.db
+.DS_Store

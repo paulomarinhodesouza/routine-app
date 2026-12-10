@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "routine-app",
+      "runtimeExecutable": "C:\\Users\\paulom\\Projeto-Claude\\.tools\\jdk\\jdk-21.0.13.1+2\\bin\\java.exe",
+      "runtimeArgs": ["-jar", "C:\\Users\\paulom\\Projeto-Claude\\target\\routine-app-1.0.0.jar"],
+      "port": 8080
+    }
+  ]
+}
